@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">אליפות הכדורגל 3D</string>
+    <color name="pitch">#062B30</color>
+    <style name="Game" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pitch</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#CAFA56</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

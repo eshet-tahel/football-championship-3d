@@ -1,0 +1,65 @@
+name: Android football
+on:
+  pull_request:
+    branches: [main]
+    paths: ['android/**', 'web/**', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', 'web/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.12.0'
+          package-manager-cache: false
+      - name: Test game and server
+        run: |
+          set -euo pipefail
+          npm run build
+          for suite in *test.mjs; do node "./$suite"; done
+          node --check android/app/mobile.js
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Assemble test APK and unsigned bundle
+        run: |
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [[ ! -f "$sdk/platforms/android-36/android.jar" || ! -f "$sdk/build-tools/35.0.0/apksigner" ]]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          fi
+          gradle -p android --no-daemon :app:test :app:assembleDebug :app:bundleRelease
+      - name: Validate both packages
+        run: |
+          curl -fLsS --retry 3 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=android/app/build/outputs/bundle/release/app-release.aab
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify android/app/build/outputs/apk/debug/app-debug.apk
+          python3 android/verify.py "$RUNNER_TEMP/bundletool.jar"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: football-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk*
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: football-unsigned-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Check offline gameplay and HTTPS room creation on a virtual phone
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/android-app' && github.event.pull_request.head.repo.full_name == github.repository
+        timeout-minutes: 12
+        run: bash android/device-check.sh

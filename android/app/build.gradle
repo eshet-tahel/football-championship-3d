@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.eshettahel.footballchampionship3d'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.eshettahel.footballchampionship3d'
+        testInstrumentationRunner 'com.eshettahel.footballchampionship3d.DeviceSmoke'
+        minSdk 28
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('gameAssets'))
+}
+
+// Use the exact web sources from the checked-out commit, without changing the Site.
+def stageGame = tasks.register('stageGame', Sync) {
+    from(rootProject.file('../web')) { include '*.html', '*.css', '*.mjs' }
+    into(layout.buildDirectory.dir('gameAssets'))
+    def hooks = file('mobile.js')
+    inputs.file(hooks)
+    doLast {
+        new File(destinationDir, 'main.mjs').append('\n' + hooks.getText('UTF-8'), 'UTF-8')
+    }
+}
+tasks.named('preBuild').configure { dependsOn stageGame }
