@@ -36,7 +36,10 @@ jobs:
           cache-disabled: true
       - name: Assemble test APK and unsigned bundle
         run: |
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [[ ! -f "$sdk/platforms/android-36/android.jar" || ! -f "$sdk/build-tools/35.0.0/apksigner" ]]; then
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          fi
           gradle -p android --no-daemon :app:test :app:assembleDebug :app:bundleRelease
       - name: Validate both packages
         run: |
