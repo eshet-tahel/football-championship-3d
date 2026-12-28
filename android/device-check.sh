@@ -10,8 +10,14 @@ fi
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 image='system-images;android-35;google_apis;x86_64'
 sdkmanager "emulator" "$image"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --force --name football --package "$image" --device pixel_4
-emulator -avd football -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -cores 2 >"$RUNNER_TEMP/football-emulator.log" 2>&1 &
+avd=$(find "$HOME" -name football.ini -print -quit)
+test -s "$avd"
+export ANDROID_AVD_HOME="$(dirname "$avd")"
+emulator -list-avds
+emulator -avd football -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -cores 2 >"$RUNNER_TEMP/football-emulator.log" 2>&1 &
 pid=$!
 trap 'adb emu kill || true' EXIT
 gradle -p android --no-daemon :app:assembleDebugAndroidTest
@@ -35,6 +41,7 @@ adb shell svc wifi disable
 adb shell svc data disable
 adb shell cmd connectivity airplane-mode enable
 sleep 3
+adb shell settings get global airplane_mode_on | grep -q 1
 check_game no OFFLINE_GAME_OK
 adb shell cmd connectivity airplane-mode disable
 adb shell svc wifi enable

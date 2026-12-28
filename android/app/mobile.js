@@ -49,3 +49,10 @@ $('roomCode').addEventListener('paste', e => {
   } catch {}
 });
 $('roomCode').placeholder = 'קוד או קישור';
+
+// A WebView may report online despite a transport failure.
+new MutationObserver(() => {
+  const message = $('roomStatus').textContent;
+  if (/Failed to fetch|Load failed|NetworkError|timed out|aborted/i.test(message))
+    onlineStatus('החיבור לשרת לא הצליח. בדקו את הרשת ונסו שוב. אפשר לשחק לבד גם ללא חיבור.');
+}).observe($('roomStatus'), { childList:true });
