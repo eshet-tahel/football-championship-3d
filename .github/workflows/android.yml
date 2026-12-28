@@ -59,3 +59,7 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab*
           if-no-files-found: error
           retention-days: 7
+      - name: Check offline gameplay and HTTPS room creation on a virtual phone
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/android-app' && github.event.pull_request.head.repo.full_name == github.repository
+        timeout-minutes: 12
+        run: bash android/device-check.sh
